@@ -44,7 +44,12 @@ export const TOKENS: TokenInfo[] = [
   { symbol: 'SUSHI', address: checksum('0x0b3f868e0be5597d5db7feb59e1cadbb0fdda50a'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
   { symbol: 'SAND', address: checksum('0xbbba073c31bf03b8acf7c28ef0738decf3695683'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
   { symbol: 'GRT', address: checksum('0x5fe2b58c013d7601147dcdd68c143a77499f5531'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
-  { symbol: 'MAI', address: checksum('0xa3fa99a148fa48d14ed51d610c367c61876997f1'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] }
+  { symbol: 'MAI', address: checksum('0xa3fa99a148fa48d14ed51d610c367c61876997f1'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
+  // Depeg-prone stable. Priced from pools, not assumed to be $1.
+  { symbol: 'FRAX', address: checksum('0x45c32fa6df82ead1e2ef74d17b76547edffaff89'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
+  // Liquid staking tokens with their own pools, newer than the majors.
+  { symbol: 'stMATIC', address: checksum('0x3a58a54c066fdc0f2d55fc9c89f0415c92ebf3c4'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] },
+  { symbol: 'MaticX', address: checksum('0xfa68fb4628dff1028cfec22b4162fccd0d45efb6'), decimals: 18, kind: 'longtail', flashLoanable: false, sizes: [] }
 ];
 
 export const TOKEN_BY_ADDRESS = new Map(TOKENS.map((token) => [token.address.toLowerCase(), token]));

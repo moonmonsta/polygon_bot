@@ -3,6 +3,8 @@
  * Missing values fail closed. Dry-run is the default.
  */
 
+export type FundingMode = 'flash' | 'wallet' | 'both';
+
 export interface RuntimeEnv {
   rpcUrl: string;
   rpcWsUrl?: string;
@@ -14,6 +16,12 @@ export interface RuntimeEnv {
   dryRunSeconds?: number;
   scanRoutes: number;
   scanSizes: number;
+  /** Which net is maximized. Both nets are always logged. */
+  funding: FundingMode;
+  walletBudgetUsd: number;
+  walletAddress?: string;
+  gasBookPath: string;
+  backrunMinUsd: number;
 }
 
 const KEY_RE = /^0x[0-9a-fA-F]{64}$/;
@@ -47,6 +55,26 @@ export function loadRuntimeEnv(env: NodeJS.ProcessEnv = process.env): RuntimeEnv
     throw new Error('SCAN_SIZES must be 3 or fewer.');
   }
 
+  const funding = parseFunding(env.FUNDING);
+  const walletBudgetUsd = parseUsd(env.WALLET_BUDGET_USD, 10_000);
+  const walletAddress = env.WALLET_ADDRESS?.trim() || undefined;
+  const gasBookPath = (env.GAS_BOOK_PATH || 'samples/gas-estimates.json').trim();
+  const backrunMinUsd = parseUsd(env.BACKRUN_MIN_USD, 2_000);
+  const shared = {
+    rpcUrl,
+    rpcWsUrl,
+    arbitrageContract,
+    logPath,
+    dryRunSeconds,
+    scanRoutes,
+    scanSizes,
+    funding,
+    walletBudgetUsd,
+    walletAddress,
+    gasBookPath,
+    backrunMinUsd
+  };
+
   if (!dryRun) {
     const privateKey = env.PRIVATE_KEY?.trim();
     if (!privateKey) {
@@ -58,31 +86,10 @@ export function loadRuntimeEnv(env: NodeJS.ProcessEnv = process.env): RuntimeEnv
     if (!arbitrageContract) {
       throw new Error('LIVE=true requires ARBITRAGE_CONTRACT. Refusing to start.');
     }
-    return {
-      rpcUrl,
-      rpcWsUrl,
-      dryRun: false,
-      live: true,
-      privateKey,
-      arbitrageContract,
-      logPath,
-      dryRunSeconds,
-      scanRoutes,
-      scanSizes
-    };
+    return { ...shared, dryRun: false, live: true, privateKey };
   }
 
-  return {
-    rpcUrl,
-    rpcWsUrl,
-    dryRun: true,
-    live: false,
-    arbitrageContract,
-    logPath,
-    dryRunSeconds,
-    scanRoutes,
-    scanSizes
-  };
+  return { ...shared, dryRun: true, live: false };
 }
 
 export function assertCanBroadcast(env: RuntimeEnv): void {
@@ -95,6 +102,21 @@ export function assertCanBroadcast(env: RuntimeEnv): void {
   if (!env.arbitrageContract) {
     throw new Error('Refusing to broadcast: ARBITRAGE_CONTRACT is missing.');
   }
+}
+
+function parseFunding(value: string | undefined): FundingMode {
+  const mode = (value || 'both').trim().toLowerCase();
+  if (mode === 'flash' || mode === 'wallet' || mode === 'both') return mode;
+  throw new Error('FUNDING must be flash, wallet, or both.');
+}
+
+function parseUsd(value: string | undefined, fallback: number): number {
+  if (value === undefined || value.trim() === '') return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error('Expected a positive number for a USD setting.');
+  }
+  return parsed;
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number, name: string): number {

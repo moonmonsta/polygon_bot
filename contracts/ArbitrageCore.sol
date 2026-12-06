@@ -195,6 +195,11 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
         totalExecutions += 1;
     }
 
+    /// Swap using tokens already held by this contract. Used to measure wallet-funding gas on a fork.
+    function executeOwned(uint256 amount, bytes calldata data) external onlyOwner nonReentrant {
+        _executeMultiDexRoute(address(0), amount, data);
+    }
+
     // Flash loan callback
     function executeOperation(
         address asset,

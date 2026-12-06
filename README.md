@@ -19,7 +19,7 @@ RPC_URL=https://polygon-bor-rpc.publicnode.com
 
 `polygon-rpc.com` currently rejects unauthenticated calls. PublicNode's Polygon endpoint is a working public RPC. Put any private endpoint in `.env` only. `.env` is gitignored.
 
-Optional `RPC_WS_URL` subscribes to new heads. Without it the bot polls `eth_blockNumber`.
+Optional `RPC_WS_URL` subscribes to new heads. Without it the bot polls `eth_blockNumber`. The same socket is asked for pending transactions. Public Polygon RPCs often do not serve the mempool; the bot then detects large swaps from reserve changes in mined blocks.
 
 ## Dry-run
 
@@ -31,16 +31,29 @@ The bot quotes a small window of routes for each new block it can finish. Most o
 
 Each candidate is appended to `logs/opportunities.jsonl` after the next block, so the competition field is filled in:
 
-- timestamp, block, route, pools, size
+- timestamp, block, route, pools, and the size that maximized net (a grid from $20 to $50k, clipped to 25% of the shallowest hop, then a golden-section step inside that bracket)
 - quoted gross profit
-- gas estimate and cost
-- flash-loan premium (read from Aave V3 `FLASHLOAN_PREMIUM_TOTAL`)
-- net profit
+- gas estimate and cost from one forked `ArbitrageCore` call when `samples/gas-estimates.json` is present (`npm run estimate-gas`)
+- flash-loan premium, and the net under both flash-loan funding and wallet funding
+- whether the wallet budget covers that clip (`FUNDING=wallet` skips the premium when it does; `FUNDING=both` is the default and keeps both numbers)
 - whether the `eth_call` simulation succeeded
 - how many consecutive blocks the same route stayed gross-positive
 - whether pool reserves or balances changed in the next block
 
+A reserve move of at least `BACKRUN_MIN_USD` (default $2,000), or a pending router swap that large, quotes routes through that pool immediately. The log records the post-swap gap and whether it was already gone at the end of the block or gone on the next block. This is simulation only.
+
 `DRY_RUN_SECONDS=180 npm run dry-run` stops on its own and prints a summary.
+
+### Private submission on Polygon
+
+Not implemented. A searcher who wanted the transaction kept out of the public mempool would submit through one of these, after a separate integration:
+
+- FastLane Atlas, the Polygon MEV auction (searchers bid to backrun a transaction the auction orders)
+- bloXroute's private transaction relay
+- Merkle's private pool
+- Marlin's relay
+
+None of those paths are called by this bot.
 
 ```shell
 npm run summary
@@ -81,6 +94,6 @@ Limits that are still real:
 - Gas is an estimate (flash-loan overhead plus a per-venue amount), priced with `eth_maxFeePerGas`. It is not `eth_estimateGas` of a full arbitrage transaction.
 - The competition flag is "did this pool's reserves or balances change in the next block", not a proof that another searcher took the same route.
 - "Newer token" is a score on non-major tokens and on the Curve/Balancer pools we verified. V2 pairs do not expose a creation block cheaply.
-- Curve coverage is the miMATIC/USDC.e factory pool, where `get_dy(int128)` returns a quote. The old Aave aToken atricrypto pool is not scanned: its coins are not the spot tokens these DEXes quote, and its gauge was killed. Balancer coverage is two verified V2 pools (WMATIC/USDC/WETH/BAL and USDC/DAI/MAI/USDT).
+- Curve coverage is the miMATIC/USDC.e factory pool. Other recent factory pools revert on `get_dy`. The old Aave aToken atricrypto pool is not scanned. Balancer coverage is two verified V2 pools (WMATIC/USDC/WETH/BAL and USDC/DAI/MAI/USDT). FRAX, stMATIC, and MaticX are in the long-tail set and are included when a spot pool exists.
 - `ArbitrageCore` still alternates QuickSwap and Sushi by hop index on the standard route. Live mode uses the multi-dex entrypoint so each hop names its own router and minimum. That path has not been executed on mainnet.
 - Uniswap V3 path decoding in the contract still takes the low 20 bytes of the first word. Live V3 hops go through the multi-dex encoder, which passes the path as `bytes`.

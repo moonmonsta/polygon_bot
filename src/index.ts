@@ -8,6 +8,11 @@ import { readFile } from 'fs/promises';
 
 dotenv.config();
 
+process.on('unhandledRejection', (reason: unknown) => {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  logger.error(`Unhandled rejection: ${message}`);
+});
+
 async function main(): Promise<void> {
   const env = loadRuntimeEnv();
   logger.info(

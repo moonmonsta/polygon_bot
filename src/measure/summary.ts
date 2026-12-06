@@ -39,6 +39,20 @@ export interface Summary {
     meanPersistence: number;
     changedShare: number;
   }>;
+  funding: {
+    flashPositive: number;
+    walletPositive: number;
+    walletCovered: number;
+    walletBetter: number;
+  };
+  backrun: {
+    events: number;
+    closedSameBlock: number;
+    closedNextBlock: number;
+    stillOpen: number;
+    meanGapUsd: number;
+    maxGapUsd: number;
+  };
 }
 
 export function summarize(records: OpportunityRecord[]): Summary {
@@ -121,7 +135,9 @@ export function summarize(records: OpportunityRecord[]): Summary {
       positiveChanged: positiveChanged.length,
       positiveChangedShare: positiveResolved.length === 0 ? 0 : positiveChanged.length / positiveResolved.length
     },
-    bestRoutes
+    bestRoutes,
+    funding: fundingStats(records),
+    backrun: backrunStats(records)
   };
 }
 
@@ -135,6 +151,8 @@ export function formatSummary(summary: Summary): string {
     `Net profit sign: ${summary.netProfitUsd.positive} positive, ${summary.netProfitUsd.negative} non-positive`,
     `Persistence (gross > 0): n=${summary.persistence.opportunities} mean=${summary.persistence.meanBlocks.toFixed(2)} blocks max=${summary.persistence.maxBlocks}`,
     `Competition proxy (pool state changed next block): ${summary.competition.changed}/${summary.competition.resolved} resolved (${pct(summary.competition.changedShare)}); among net-positive ${summary.competition.positiveChanged}/${summary.competition.positiveResolved} (${pct(summary.competition.positiveChangedShare)})`,
+    `Funding at optimal size: flash net-positive ${summary.funding.flashPositive}, wallet net-positive ${summary.funding.walletPositive} (${summary.funding.walletCovered} covered, ${summary.funding.walletBetter} wallet better than flash)`,
+    `Backruns: ${summary.backrun.events}, closed same block ${summary.backrun.closedSameBlock}, closed next block ${summary.backrun.closedNextBlock}, still open ${summary.backrun.stillOpen}, mean gap ${usd(summary.backrun.meanGapUsd)}, max gap ${usd(summary.backrun.maxGapUsd)}`,
     'Best routes by best net USD:'
   ];
   if (summary.bestRoutes.length === 0) {
@@ -149,6 +167,39 @@ export function formatSummary(summary: Summary): string {
     }
   }
   return lines.join('\n');
+}
+
+function fundingStats(records: OpportunityRecord[]): Summary['funding'] {
+  let flashPositive = 0;
+  let walletPositive = 0;
+  let walletCovered = 0;
+  let walletBetter = 0;
+  for (const record of records) {
+    const flash = record.funding?.flash.netUsd ?? (record.funding ? null : record.netProfit.usd);
+    const wallet = record.funding?.wallet;
+    if ((flash ?? 0) > 0) flashPositive += 1;
+    if (wallet?.covered) {
+      walletCovered += 1;
+      if ((wallet.netUsd ?? 0) > 0) walletPositive += 1;
+      if (wallet.netUsd !== null && flash !== null && wallet.netUsd > flash) walletBetter += 1;
+    }
+  }
+  return { flashPositive, walletPositive, walletCovered, walletBetter };
+}
+
+function backrunStats(records: OpportunityRecord[]): Summary['backrun'] {
+  const events = records.filter((record) => record.trigger === 'backrun' && record.backrun);
+  const gaps = events
+    .map((record) => record.backrun?.postSwapGapUsd)
+    .filter((value): value is number => value !== null && value !== undefined && Number.isFinite(value));
+  return {
+    events: events.length,
+    closedSameBlock: events.filter((record) => record.backrun?.closedSameBlock === true).length,
+    closedNextBlock: events.filter((record) => record.backrun?.closedNextBlock === true).length,
+    stillOpen: events.filter((record) => record.backrun?.closedSameBlock === false && record.backrun?.closedNextBlock === false).length,
+    meanGapUsd: average(gaps),
+    maxGapUsd: gaps.reduce((max, value) => Math.max(max, value), 0)
+  };
 }
 
 function quantile(sorted: number[], q: number): number {

@@ -1,0 +1,19 @@
+{
+  "source": "fork",
+  "block": 98590830,
+  "flashOverhead": 179632,
+  "shapes": {
+    "quickswap,sushiswap": {
+      "owned": 302472,
+      "flash": 482104
+    },
+    "quickswap,quickswap,quickswap": {
+      "owned": 421449,
+      "flash": 601081
+    },
+    "curve,balancer": {
+      "owned": 350588,
+      "flash": 530220
+    }
+  }
+}

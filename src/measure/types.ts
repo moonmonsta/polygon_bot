@@ -26,4 +26,26 @@ export interface OpportunityRecord {
   /** Null when the next block had not been observed yet. */
   poolStateChangedNextBlock: boolean | null;
   failureReason?: string;
+  /** Grid plus, when the best point is interior, a golden-section refinement. */
+  sizeSearch?: {
+    method: 'grid' | 'grid+golden';
+    depthUsd: number;
+    points: number;
+    optimalUsd: number | null;
+  };
+  funding?: {
+    mode: 'flash' | 'wallet' | 'both';
+    walletBudgetUsd: number;
+    flash: { netUsd: number | null; gasUnits: string; premiumUsd: number | null };
+    wallet: { netUsd: number | null; gasUnits: string; covered: boolean };
+  };
+  trigger?: 'scan' | 'backrun';
+  backrun?: {
+    pool: string;
+    moveUsd: number;
+    postSwapGapUsd: number | null;
+    closedSameBlock: boolean | null;
+    closedNextBlock: boolean | null;
+  } | null;
+  gasSource?: 'fork' | 'hop-model';
 }

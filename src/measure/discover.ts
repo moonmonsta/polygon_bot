@@ -20,6 +20,7 @@ export interface PoolMeta {
   curveIndexType?: 'int128' | 'uint256';
   balancerPoolId?: string;
   tokenIndex: Record<string, number>;
+  reserves?: Record<string, bigint>;
 }
 
 export interface DiscoveredMarkets {
@@ -78,6 +79,11 @@ export async function discoverMarkets(provider: ethers.Provider): Promise<Discov
       tvlUsd,
       newness: pool.newness
     });
+    const reserves: Record<string, bigint> = {};
+    pool.tokens.forEach((token, index) => {
+      reserves[token] = pool.reserves[index];
+    });
+    pool.meta.reserves = reserves;
     meta.set(pool.id, pool.meta);
   }
 
