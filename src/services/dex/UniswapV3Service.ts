@@ -72,11 +72,12 @@ export class UniswapV3Service extends BaseDEXService {
     wallet: ethers.Wallet
   ): Promise<ethers.TransactionResponse> {
     try {
-      const connectedRouter = this.router.connect(wallet);
+      const connectedRouter = this.router.connect(wallet) as ethers.Contract;
       const encodedPath = await this.buildEncodedPath(path);
       const minAmountOut = await this.calculateMinAmountOut(encodedPath, amountIn, options.slippageTolerance);
+      const exactInput = connectedRouter.getFunction('exactInput');
 
-      return await connectedRouter.exactInput({
+      return await exactInput({
         path: encodedPath,
         recipient: options.recipient || wallet.address,
         deadline: options.deadline,

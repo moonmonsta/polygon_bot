@@ -1,5 +1,10 @@
 node_modules
 .env
+logs/
+dist/
+*.ts~
+*.swp
+*.swo
 
 # Hardhat files
 /cache

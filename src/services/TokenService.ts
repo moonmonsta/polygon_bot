@@ -148,6 +148,13 @@ export class TokenService {
     return this.tokenMetadataService.getTokenSymbol(address);
   }
 
+  /** Higher weight for liquid majors. Long-tail tokens stay in the search but rank lower here. */
+  public getTokenWeight(tokenAddress: string): number {
+    if (this.isStablecoin(tokenAddress)) return 1;
+    if (this.isMajorToken(tokenAddress)) return 0.7;
+    return 0.35;
+  }
+
   /**
    * Update token categories
    */
@@ -160,14 +167,10 @@ export class TokenService {
    */
   public getStatistics(): object {
     // Get token cache size from metadata service
-    const cachedTokens = this.tokenMetadataService.getTokenByAddress ?
-      Array.from(this.tokenMetadataService.getTokenByAddress).length :
-      'N/A';
-
     return {
-      cachedTokensCount: cachedTokens,
+      cachedTokensCount: this.tokenMetadataService.cacheSize(),
       priceSourcesAvailable: ['coingecko', 'defillama', 'hardcoded'],
-      stablecoinsTracked: this.tokenPriceService.getStablecoinAddresses?.length || 'N/A'
+      stablecoinsTracked: this.tokenMetadataService.getStablecoinAddresses().length
     };
   }
 }

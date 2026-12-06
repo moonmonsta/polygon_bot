@@ -5,14 +5,13 @@
  * Contains all necessary settings and parameters
  */
 export const config = {
-  // Connection parameters
-  RPC_URL: process.env.RPC_URL || 'https://polygon-rpc.com',
-  WS_RPC_URL: process.env.WS_RPC_URL || 'wss://polygon-ws.com',
+  // RPCs and keys are read only from the environment (see src/config/env.ts).
   CHAIN_ID: 137, // Polygon mainnet
-  USE_WEBSOCKET: true, // Whether to use WebSocket for real-time updates
+  USE_WEBSOCKET: true,
 
-  // Protocol addresses
-  AAVE_ADDRESS_PROVIDER: '0xd05e3E715d945B59290df0ae8eF85c1BdB684744',
+  // Aave V3 Polygon. The previous value was the V2 address provider.
+  AAVE_V3_POOL: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
+  AAVE_ADDRESS_PROVIDER: '0xa97684ead0e402dC232d5A977953DF7ECBaB3CDb',
   FLASH_LOAN_PROTOCOL: 'aave', // Options: 'aave', 'balancer', 'custom'
 
   // DEX routers
@@ -221,6 +220,15 @@ export const config = {
   MIN_PROFIT_PERCENTAGE: 0.05, // 0.05% minimum profit
   MIN_PROFIT_USD: 10.0,        // Minimum profit in USD
   MIN_PROFIT_THRESHOLD: 0.5,   // Minimum profit threshold percentage
+
+  // Cycle search used by the legacy calculator. The dry-run scanner has its own route budget.
+  ADAPTIVE_BATCH_SIZE: true,
+  MAX_PROFITABLE_CYCLES: 20,
+  CYCLE_LENGTHS: [3, 4],
+  MAX_CYCLES_PER_LENGTH: 200,
+  MAX_CYCLES: 400,
+  EXPLORATION_RATIO: 0.1,
+  TEST_AMOUNTS: [10n * 10n ** 18n, 100n * 10n ** 18n],
 
   // Gas settings
   GAS_LIMIT: 2000000,     // 2M gas limit

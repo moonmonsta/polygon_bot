@@ -161,7 +161,7 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
             address(this),
             token,
             amount,
-            abi.encode(data, strategyHash),
+            abi.encode(data, strategyHash, false),
             0
         );
         
@@ -195,6 +195,11 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
         totalExecutions += 1;
     }
 
+    /// Swap using tokens already held by this contract. Used to measure wallet-funding gas on a fork.
+    function executeOwned(uint256 amount, bytes calldata data) external onlyOwner nonReentrant {
+        _executeMultiDexRoute(address(0), amount, data);
+    }
+
     // Flash loan callback
     function executeOperation(
         address asset,
@@ -206,15 +211,8 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
         require(msg.sender == address(POOL), "Callback not from Pool");
         require(initiator == owner(), "Invalid initiator");
 
-        bool isMultiDex;
-        bytes memory routingData;
-        bytes32 strategyHash;
-        
-        if (params.length > 64) {
-            (routingData, strategyHash, isMultiDex) = abi.decode(params, (bytes, bytes32, bool));
-        } else {
-            (routingData, strategyHash) = abi.decode(params, (bytes, bytes32));
-        }
+        (bytes memory routingData, bytes32 strategyHash, bool isMultiDex) =
+            abi.decode(params, (bytes, bytes32, bool));
         
         uint256 totalDebt = amount + premium;
         uint256 startBalance = IERC20(asset).balanceOf(address(this));
@@ -257,11 +255,13 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
         uint256 amount,
         bytes memory routingData
     ) internal {
-        (address[] memory path, uint256 minAmountOut) = abi.decode(routingData, (address[], uint256));
+        (address[] memory path, uint256[] memory hopMinOut, uint256 minAmountOut) =
+            abi.decode(routingData, (address[], uint256[], uint256));
+        require(hopMinOut.length == path.length - 1, "hop min length");
         
         uint256 received = amount;
         
-        // Perform the swaps along the path
+        // Perform the swaps along the path. Every hop carries its own minimum.
         for (uint i = 0; i < path.length - 1; i++) {
             address[] memory hop = new address[](2);
             hop[0] = path[i];
@@ -270,11 +270,11 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
             // Alternating between routers
             address router = (i % 2 == 0) ? quickswapRouter : sushiswapRouter;
             IERC20(hop[0]).approve(router, received);
-            
-            // Execute swap
+
+            require(hopMinOut[i] > 0, "hop amountOutMin is zero");
             uint[] memory amounts = IRouter(router).swapExactTokensForTokens(
                 received,
-                0,
+                hopMinOut[i],
                 hop,
                 address(this),
                 block.timestamp + 300
@@ -303,11 +303,13 @@ contract ArbitrageCore is IFlashLoanSimpleReceiver, Ownable, ReentrancyGuard {
             // Execute based on DEX type
             if (dexType == 0) {
                 // Standard AMM (Quickswap/Sushiswap)
-                (address router, address[] memory path) = abi.decode(swapData, (address, address[]));
+                (address router, address[] memory path, uint256 amountOutMin) =
+                    abi.decode(swapData, (address, address[], uint256));
+                require(amountOutMin > 0, "hop amountOutMin is zero");
                 IERC20(path[0]).approve(router, received);
                 uint[] memory amounts = IRouter(router).swapExactTokensForTokens(
                     received,
-                    0,
+                    amountOutMin,
                     path,
                     address(this),
                     block.timestamp + 300

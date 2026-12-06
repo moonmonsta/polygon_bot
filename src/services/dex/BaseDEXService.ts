@@ -1,7 +1,7 @@
 // src/services/dex/BaseDEXService.ts
 
 import { ethers } from 'ethers';
-import { DEXQuote, ExecuteSwapOptions, DEXType } from '../types/DEXTypes';
+import { DEXQuote, ExecuteSwapOptions, DEXType } from '../../types/DEXTypes';
 import { logger } from '../../utils/Logger';
 
 /**

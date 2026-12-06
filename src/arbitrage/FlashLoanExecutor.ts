@@ -47,8 +47,12 @@ export class FlashLoanExecutor {
    */
   public async executeArbitrage(
     strategy: ArbitrageStrategy,
-    params: string
+    params: string,
+    allowBroadcast = false
   ): Promise<ethers.TransactionResponse> {
+    if (!allowBroadcast) {
+      throw new Error('Refusing to broadcast: live mode is not enabled. Set LIVE=true and PRIVATE_KEY.');
+    }
     this.validateStrategy(strategy);
     this.executedStrategies++;
 
@@ -212,7 +216,7 @@ export class FlashLoanExecutor {
     const deadline = Math.floor(Date.now() / 1000) + 300;
 
     // Encode parameters for flash loan
-    return ethers.AbiCoder.defaultAbiCoder.encode(
+    return ethers.AbiCoder.defaultAbiCoder().encode(
       ['address[]', 'address[]', 'uint256', 'uint256', 'bytes32'],
       [strategy.path1, strategy.path2, minAmountOut, deadline, strategy.strategyHash]
     );
