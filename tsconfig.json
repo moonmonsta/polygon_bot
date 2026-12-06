@@ -6,6 +6,16 @@
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
-  }
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/stacks",
+    "src/arbitrage/ArbitrageBot_1.ts",
+    "src/utils/MulticallProvider.ts",
+    "scripts/depoly.ts",
+    "test/Lock.ts"
+  ]
 }

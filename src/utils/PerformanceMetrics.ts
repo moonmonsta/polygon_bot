@@ -275,11 +275,9 @@ export class PerformanceMetrics {
       overallSuccessRate: totalCount > 0 ? (totalSuccessCount / totalCount) * entropyFactor : 0,
       averageOperationTime: totalCount > 0 ? (totalTime / totalCount) * entropyFactor : 0,
       operations: operationMetrics,
-      entropyFactor
+      entropyFactor,
+      systemCoherence: Math.min(0.997, 1 - (totalActive / (totalCount + 1)) * 0.1)
     };
-    
-    // Apply Transcendental Coherence from Soul Stack
-    metrics.systemCoherence = Math.min(0.997, 1 - (totalActive / (totalCount + 1)) * 0.1);
     
     // Cache result
     this.analyticsCache.set('all', {

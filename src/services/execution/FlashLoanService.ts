@@ -262,7 +262,7 @@ export class FlashLoanService {
     // Add deadline (5 minutes from now)
     const deadline = Math.floor(Date.now() / 1000) + 300;
     // Encode parameters
-    return ethers.AbiCoder.defaultAbiCoder.encode(
+    return ethers.AbiCoder.defaultAbiCoder().encode(
       ['address[]', 'uint256', 'uint256', 'bytes32'],
       [fullPath, strategy.minAmountOut, deadline, strategy.strategyHash]
     );

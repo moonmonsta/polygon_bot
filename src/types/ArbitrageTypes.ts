@@ -2,6 +2,15 @@
 
 import { Token } from './TokenTypes';
 
+export interface HopLeg {
+  dex: string;
+  pool: string;
+  tokenIn: string;
+  tokenOut: string;
+  amountIn: bigint;
+  amountOut: bigint;
+}
+
 export interface DEXQuotes {
   pair: string;
   baseToken: Token;
@@ -15,6 +24,8 @@ export interface DEXQuotes {
   projectedProfit?: number;
   profitPercentage?: number;
   entropyFactor: number;
+  /** Quoted hops. generateOptimalPath uses these and does not invent a venue. */
+  hops?: HopLeg[];
 }
 
 export interface ArbitrageStrategy {

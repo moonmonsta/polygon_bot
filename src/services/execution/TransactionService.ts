@@ -124,6 +124,10 @@ export class TransactionService {
       const receipt = await this.provider.waitForTransaction(txHash);
       // Clear timeout
       this.clearTransactionTimeout(txHash);
+      if (!receipt) {
+        logger.error(`Transaction ${txHash} was not mined`);
+        return;
+      }
       // Log result
       if (receipt.status === 1) {
         logger.info(`Transaction ${txHash} confirmed successfully in block ${receipt.blockNumber}`);

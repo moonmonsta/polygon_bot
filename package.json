@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error\" && exit 1",
-    "start": "ts-node src/index.ts"
+    "compile": "tsc --noEmit && hardhat compile",
+    "test": "node --require ts-node/register/transpile-only --test test/profitMath.test.ts test/routeGeneration.test.ts test/encodeRoute.test.ts && hardhat test",
+    "dry-run": "ts-node --transpile-only src/index.ts",
+    "start": "ts-node --transpile-only src/index.ts",
+    "summary": "ts-node --transpile-only scripts/summary.ts"
   },
   "keywords": [],
   "author": "",
@@ -12,11 +15,15 @@
   "description": "",
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "dotenv": "^16.5.0",
-    "hardhat": "^2.23.0"
+    "@types/node": "^22.19.0",
+    "hardhat": "^2.23.0",
+    "typescript": "5.8.3"
   },
   "dependencies": {
     "@aave/core-v3": "^1.19.3",
-    "@openzeppelin/contracts": "^5.3.0"
+    "@openzeppelin/contracts": "^5.3.0",
+    "dotenv": "^16.5.0",
+    "ethers": "^6.17.0",
+    "ts-node": "^10.9.2"
   }
 }

@@ -1,87 +1,62 @@
-// src/index.ts
-
-import { ArbitrageBot } from './arbitrage/ArbitrageBot';
-import { logger } from './utils/Logger';
-import { config } from './config/Config';
 import dotenv from 'dotenv';
+import { ArbitrageBot } from './arbitrage/ArbitrageBot';
+import { loadRuntimeEnv, rpcHost } from './config/env';
+import { logger } from './utils/Logger';
+import { formatSummary, summarize } from './measure/summary';
+import { OpportunityRecord } from './measure/types';
+import { readFile } from 'fs/promises';
 
 dotenv.config();
 
-async function main() {
-  try {
-    // Load required environment variables
-    const {
-      FLASH_LOAN_ADDRESS,
-      PRIVATE_KEY,
-      RPC_URL,
-      WS_RPC_URL
-    } = process.env;
+async function main(): Promise<void> {
+  const env = loadRuntimeEnv();
+  logger.info(
+    `Mode ${env.dryRun ? 'dry-run' : 'live'} via ${rpcHost(env.rpcUrl)}` +
+    `${env.rpcWsUrl ? ` (websocket ${rpcHost(env.rpcWsUrl)})` : ''}`
+  );
 
-    // Validate required environment variables
-    if (!FLASH_LOAN_ADDRESS) throw new Error('FLASH_LOAN_ADDRESS environment variable is not set');
-    if (!PRIVATE_KEY) throw new Error('PRIVATE_KEY environment variable is not set');
-    if (!RPC_URL) throw new Error('RPC_URL environment variable is not set');
+  const bot = new ArbitrageBot(env);
+  const statsTimer = setInterval(() => {
+    logger.info(`Statistics: ${JSON.stringify(bot.getStatistics())}`);
+  }, 60_000);
 
-    // Initialize and start the arbitrage bot
-    const arbitrageBot = new ArbitrageBot(
-      FLASH_LOAN_ADDRESS,
-      PRIVATE_KEY,
-      RPC_URL,
-      WS_RPC_URL
-    );
+  const stop = async (signal: string) => {
+    logger.info(`${signal} received, stopping`);
+    clearInterval(statsTimer);
+    await bot.stop();
+    await printSummary(env.logPath);
+    process.exit(0);
+  };
 
-    // Register event handlers
-    arbitrageBot.on('started', () => {
-      logger.info('ArbitrageBot has started successfully');
-    });
+  process.on('SIGINT', () => { void stop('SIGINT'); });
+  process.on('SIGTERM', () => { void stop('SIGTERM'); });
 
-    arbitrageBot.on('stopped', () => {
-      logger.info('ArbitrageBot has stopped');
-    });
-
-    arbitrageBot.on('error', ({ operation, error }) => {
-      logger.error(`Error in operation ${operation}: ${error.message}`);
-    });
-
-    arbitrageBot.on('execution', ({ strategy, success, profit }) => {
-      if (success) {
-        logger.info(`Successful arbitrage execution: ${strategy.pair} with profit ${profit} ${strategy.baseToken.symbol}`);
-      } else {
-        logger.warn(`Failed arbitrage execution: ${strategy.pair}`);
-      }
-    });
-
-    // Start the bot
-    await arbitrageBot.start();
-
-    // Setup graceful shutdown
-    const shutdown = () => {
-      logger.info('Shutdown signal received, stopping ArbitrageBot...');
-      arbitrageBot.stop();
-      setTimeout(() => {
-        logger.info('Shutdown complete');
-        process.exit(0);
-      }, 1000);
-    };
-
-    process.on('SIGINT', shutdown);
-    process.on('SIGTERM', shutdown);
-
-    logger.info('ArbitrageBot is running. Press CTRL+C to stop.');
-
-    // Log statistics periodically
-    setInterval(() => {
-      const stats = arbitrageBot.getStatistics();
-      logger.info(`Statistics: ${JSON.stringify(stats, null, 2)}`);
-    }, 60000); // Log statistics every minute
-  } catch (error: any) {
-    logger.error(`Failed to start ArbitrageBot: ${error.message}`);
-    process.exit(1);
+  await bot.start();
+  if (env.dryRunSeconds) {
+    logger.info(`Dry-run will stop after ${env.dryRunSeconds}s`);
+    await sleep(env.dryRunSeconds * 1000);
+    clearInterval(statsTimer);
+    await bot.stop();
+    await printSummary(env.logPath);
   }
 }
 
-// Start the application
-main().catch(error => {
-  logger.error(`Unhandled error: ${error.message}`);
+async function printSummary(logPath: string): Promise<void> {
+  try {
+    const text = await readFile(logPath, 'utf8');
+    const records = text.split('\n').filter((line) => line.trim().length > 0).map((line) => JSON.parse(line) as OpportunityRecord);
+    logger.info(`Summary\n${formatSummary(summarize(records))}`);
+  } catch (error) {
+    logger.warn(`No summary written: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  logger.error(`Failed to start: ${message}`);
   process.exit(1);
 });

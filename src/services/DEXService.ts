@@ -235,6 +235,25 @@ export class DEXService {
     };
   }
 
+  private liquidityScores = new Map<string, number>();
+
+  private liquidityKey(tokenA: string, tokenB: string): string {
+    const [left, right] = [tokenA.toLowerCase(), tokenB.toLowerCase()].sort();
+    return `${left}|${right}`;
+  }
+
+  public noteLiquidity(tokenA: string, tokenB: string, score: number): void {
+    this.liquidityScores.set(this.liquidityKey(tokenA, tokenB), score);
+  }
+
+  public hasLiquidity(tokenA: string, tokenB: string): boolean {
+    return (this.liquidityScores.get(this.liquidityKey(tokenA, tokenB)) ?? 0) > 0;
+  }
+
+  public getPairLiquidityScore(tokenA: string, tokenB: string): number {
+    return this.liquidityScores.get(this.liquidityKey(tokenA, tokenB)) ?? 0;
+  }
+
   // Helper method to get common intermediate tokens used for multi-hop swaps
   private async getCommonIntermediateTokens(): Promise<string[]> {
     // This would typically return tokens with high liquidity across DEXs

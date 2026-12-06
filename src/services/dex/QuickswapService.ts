@@ -1,4 +1,4 @@
-// src/services/dex/SushiswapService.ts
+// src/services/dex/QuickswapService.ts
 
 import { ethers } from 'ethers';
 import { logger } from '../../utils/Logger';
@@ -10,14 +10,14 @@ const ROUTER_ABI = [
   "function swapExactTokensForTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external returns (uint[] memory amounts)"
 ];
 
-export class SushiswapService extends BaseDEXService {
-  name = 'sushiswap';
+export class QuickswapService extends BaseDEXService {
+  name = 'quickswap';
   type = DEXType.STANDARD_AMM;
   private router: ethers.Contract;
 
   constructor(
     provider: ethers.Provider,
-    routerAddress: string = '0x1b02dA8Cb0d097eB8D57A175b88c7D8b47997506'
+    routerAddress: string = '0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff'
   ) {
     super(provider, routerAddress);
     this.router = new ethers.Contract(routerAddress, ROUTER_ABI, provider);
@@ -31,7 +31,7 @@ export class SushiswapService extends BaseDEXService {
         path: [tokenIn, tokenOut],
         amountIn,
         amountOut: amounts[1],
-        gasEstimate: BigInt(160000)
+        gasEstimate: BigInt(150000)
       };
     } catch (error) {
       return this.handleError(error, 'getQuote');
@@ -46,7 +46,7 @@ export class SushiswapService extends BaseDEXService {
         path,
         amountIn,
         amountOut: amounts[amounts.length - 1],
-        gasEstimate: BigInt(160000 + 60000 * (path.length - 1))
+        gasEstimate: BigInt(150000 + 50000 * (path.length - 1))
       };
     } catch (error) {
       return this.handleError(error, 'getQuoteForPath');
@@ -60,10 +60,11 @@ export class SushiswapService extends BaseDEXService {
     wallet: ethers.Wallet
   ): Promise<ethers.TransactionResponse> {
     try {
-      const connectedRouter = this.router.connect(wallet);
+      const connectedRouter = this.router.connect(wallet) as ethers.Contract;
       const minAmountOut = await this.calculateMinAmountOut(path, amountIn, options.slippageTolerance);
+      const swap = connectedRouter.getFunction('swapExactTokensForTokens');
 
-      return await connectedRouter.swapExactTokensForTokens(
+      return await swap(
         amountIn,
         minAmountOut,
         path,

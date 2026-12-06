@@ -1,5 +1,6 @@
 // src/arbitrage/OpportunityDetector.ts
 
+import { ethers } from 'ethers';
 import { TokenService } from '../services/TokenService';
 import { DEXService } from '../services/DEXService';
 import { TokenPair } from '../types/TokenTypes';
@@ -51,7 +52,7 @@ export class OpportunityDetector {
               const dex2 = dexes[j];
 
               // Test amount (could be configurable)
-              const testAmount = BigInt('1000000000000000000'); // 1 token with 18 decimals
+              const testAmount = 10n ** BigInt(baseToken.decimals);
 
               // Get quotes from both DEXs
               const quote1 = await dex1.getQuote(pair.baseToken, pair.quoteToken, testAmount);

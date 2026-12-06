@@ -5,6 +5,14 @@ export enum DEXType {
   UNISWAP_V3 = 'uniswap_v3'
 }
 
+export interface DEXConfig {
+  name: string;
+  type: DEXType;
+  router: string;
+  quoter?: string;
+  factory?: string;
+}
+
 export interface DEXQuote {
   dex: string;
   path: string[];
@@ -19,4 +27,11 @@ export interface ExecuteSwapOptions {
   recipient?: string;
   gasLimit?: number;
   gasPriceGwei?: number;
+}
+
+export interface PathFindingOptions {
+  maxHops: number;
+  maxPaths: number;
+  prioritizeByLiquidity: boolean;
+  timeout: number;
 }
